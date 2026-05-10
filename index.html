@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Discover Query Builder — Launchmetrics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Syne:wght@400;500;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --coral: #D85A30;
+    --coral-light: #FAECE7;
+    --coral-mid: #F5C4B3;
+    --coral-dark: #993C1D;
+    --coral-deep: #4A1B0C;
+    --ink: #1a1714;
+    --ink-2: #2e2b27;
+    --ink-3: #4a4742;
+    --muted: #7a7670;
+    --muted-light: #b0ada8;
+    --surface: #faf9f7;
+    --surface-2: #f3f1ee;
+    --surface-3: #ece9e4;
+    --border: rgba(26,23,20,0.10);
+    --border-2: rgba(26,23,20,0.18);
+    --border-3: rgba(26,23,20,0.28);
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --teal: #0F6E56;
+    --teal-light: #E1F5EE;
+    --green: #3B6D11;
+    --green-light: #EAF3DE;
+    --shadow-sm: 0 1px 3px rgba(26,23,20,0.08), 0 1px 2px rgba(26,23,20,0.06);
+    --shadow-md: 0 4px 16px rgba(26,23,20,0.10), 0 2px 6px rgba(26,23,20,0.06);
+    --shadow-lg: 0 12px 40px rgba(26,23,20,0.14), 0 4px 12px rgba(26,23,20,0.08);
+    --radius: 10px;
+    --radius-sm: 6px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--surface);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* Geometric background accent */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px;
+    right: -200px;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle at center, rgba(216,90,48,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* Header */
+  header {
+    padding: 36px 0 32px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 36px;
+  }
+
+  .header-left {}
+
+  .wordmark {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+
+  .wordmark-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--coral);
+    flex-shrink: 0;
+    box-shadow: 0 0 0 3px var(--coral-light);
+  }
+
+  .wordmark-sub {
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+
+  .header-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border-2);
+    border-radius: 20px;
+    padding: 5px 12px;
+    letter-spacing: 0.03em;
+  }
+
+  .header-badge span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--teal);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 2px;
+    background: var(--surface-3);
+    border-radius: var(--radius);
+    padding: 4px;
+    margin-bottom: 28px;
+  }
+
+  .tab {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    background: transparent;
+    font-family: var(--font-body);
+  }
+
+  .tab:hover { color: var(--ink-3); background: rgba(26,23,20,0.04); }
+
+  .tab.active {
+    background: white;
+    color: var(--ink);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .tab svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+  /* Mode grid */
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  .mode-card {
+    background: white;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .mode-card:hover {
+    border-color: var(--border-3);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .mode-card.active {
+    border-color: var(--coral);
+    background: var(--coral-light);
+    box-shadow: 0 0 0 3px rgba(216,90,48,0.12), var(--shadow-sm);
+  }
+
+  .mode-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 10px;
+    transition: all 0.2s;
+  }
+
+  .mode-card.active .mode-icon {
+    background: var(--coral);
+  }
+
+  .mode-icon svg { width: 18px; height: 18px; color: var(--muted); transition: all 0.2s; }
+  .mode-card.active .mode-icon svg { color: white; }
+
+  .mode-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-3);
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
+  }
+
+  .mode-card.active .mode-label { color: var(--coral-dark); }
+
+  /* Form panels */
+  .form-panel { display: none; }
+  .form-panel.active { display: block; }
+
+  .form-section {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .form-section-title {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .form-section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .form-full { grid-column: 1 / -1; }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-3);
+    letter-spacing: 0.02em;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    background: var(--surface);
+    border: 1.5px solid var(--border-2);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 14px;
+    color: var(--ink);
+    font-family: var(--font-body);
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    border-color: var(--coral);
+    background: white;
+    box-shadow: 0 0 0 3px rgba(216,90,48,0.10);
+  }
+
+  .form-group input::placeholder,
+  .form-group textarea::placeholder {
+    color: var(--muted-light);
+  }
+
+  .form-group textarea {
+    resize: vertical;
+    min-height: 80px;
+    line-height: 1.5;
+  }
+
+  /* Toggles */
+  .toggle-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .toggle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: var(--font-mono);
+    cursor: pointer;
+    border: 1.5px solid var(--border-2);
+    background: white;
+    color: var(--ink-3);
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .toggle-chip:hover { border-color: var(--border-3); }
+
+  .toggle-chip.active {
+    background: var(--coral-light);
+    border-color: var(--coral-mid);
+    color: var(--coral-dark);
+  }
+
+  .toggle-chip svg { width: 12px; height: 12px; }
+
+  /* Generate button */
+  .generate-btn {
+    width: 100%;
+    padding: 16px 24px;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    font-family: var(--font-display);
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .generate-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--coral) 0%, var(--coral-dark) 100%);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .generate-btn:hover::before { opacity: 1; }
+  .generate-btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+  .generate-btn:active { transform: translateY(0); }
+  .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .generate-btn:disabled:hover { transform: none; box-shadow: none; }
+  .generate-btn:disabled::before { opacity: 0; }
+
+  .generate-btn span { position: relative; z-index: 1; }
+
+  .generate-btn svg { position: relative; z-index: 1; width: 16px; height: 16px; }
+
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    position: relative; z-index: 1;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Output area */
+  .output-section {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+    margin-bottom: 20px;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .output-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+
+  .output-label {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .output-label-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--coral);
+  }
+
+  .output-actions { display: flex; gap: 8px; }
+
+  .btn-sm {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 500;
+    font-family: var(--font-body);
+    cursor: pointer;
+    border: 1px solid var(--border-2);
+    background: white;
+    color: var(--ink-3);
+    transition: all 0.15s;
+  }
+
+  .btn-sm:hover { background: var(--surface-2); border-color: var(--border-3); }
+
+  .btn-sm svg { width: 13px; height: 13px; }
+
+  .btn-sm.success {
+    background: var(--green-light);
+    border-color: #C0DD97;
+    color: var(--green);
+  }
+
+  .query-display {
+    padding: 20px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--ink-3);
+    word-break: break-word;
+  }
+
+  .query-display .op { color: var(--coral-dark); font-weight: 500; }
+  .query-display .phrase { color: var(--blue); }
+  .query-display .hash { color: var(--teal); }
+  .query-display .variant { color: var(--ink-3); }
+  .query-display .excluded { color: #A32D2D; text-decoration: line-through; opacity: 0.6; }
+  .query-display .not-op { color: #A32D2D; font-weight: 500; }
+
+  .query-raw {
+    padding: 20px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--ink-3);
+    word-break: break-word;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  /* Explanation section */
+  .explanation-box {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 20px;
+  }
+
+  .explanation-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    background: var(--surface-2);
+    user-select: none;
+  }
+
+  .explanation-header-label {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .explanation-body {
+    padding: 20px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--ink-3);
+    display: none;
+  }
+
+  .explanation-body.open { display: block; }
+
+  .explanation-body p { margin-bottom: 10px; }
+  .explanation-body p:last-child { margin-bottom: 0; }
+
+  .explanation-body code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 6px;
+    color: var(--coral-dark);
+  }
+
+  /* Noise refiner */
+  .noise-section {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 20px;
+  }
+
+  .noise-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+
+  .noise-title {
+    font-family: var(--font-display);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .noise-body { padding: 20px; }
+
+  .noise-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .noise-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1.5px solid var(--border-2);
+    background: white;
+    color: var(--ink-3);
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .noise-chip:hover { border-color: var(--border-3); }
+
+  .noise-chip.selected {
+    background: #FCEBEB;
+    border-color: #F7C1C1;
+    color: #A32D2D;
+  }
+
+  .noise-chip svg { width: 12px; height: 12px; }
+
+  .noise-custom {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .noise-custom input {
+    flex: 1;
+    background: var(--surface);
+    border: 1.5px solid var(--border-2);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--ink);
+    font-family: var(--font-body);
+    outline: none;
+    transition: all 0.2s;
+  }
+
+  .noise-custom input:focus {
+    border-color: var(--coral);
+    background: white;
+    box-shadow: 0 0 0 3px rgba(216,90,48,0.10);
+  }
+
+  .noise-refine-btn {
+    padding: 10px 18px;
+    background: #FCEBEB;
+    color: #A32D2D;
+    border: 1.5px solid #F7C1C1;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    font-family: var(--font-display);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .noise-refine-btn:hover { background: #F7C1C1; border-color: #F09595; }
+  .noise-refine-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .noise-refine-btn svg { width: 14px; height: 14px; }
+
+  /* History panel */
+  .history-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted-light);
+    font-size: 13px;
+  }
+
+  .history-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .history-item:last-child { border-bottom: none; }
+  .history-item:hover { background: var(--surface-2); }
+
+  .history-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    background: var(--surface-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .history-icon svg { width: 15px; height: 15px; color: var(--muted); }
+
+  .history-content { flex: 1; min-width: 0; }
+
+  .history-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    margin-bottom: 4px;
+    font-family: var(--font-display);
+  }
+
+  .history-query {
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 6px;
+  }
+
+  .history-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .history-badge {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-family: var(--font-display);
+  }
+
+  .history-time {
+    font-size: 11px;
+    color: var(--muted-light);
+  }
+
+  .history-load-btn {
+    padding: 6px 12px;
+    background: white;
+    border: 1px solid var(--border-2);
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    font-weight: 500;
+    font-family: var(--font-body);
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .history-load-btn:hover {
+    background: var(--coral-light);
+    border-color: var(--coral-mid);
+    color: var(--coral-dark);
+  }
+
+  /* Mode badges */
+  .badge-person { background: var(--blue-light); color: var(--blue); }
+  .badge-campaign { background: var(--coral-light); color: var(--coral-dark); }
+  .badge-event { background: var(--teal-light); color: var(--teal); }
+  .badge-topic { background: var(--green-light); color: var(--green); }
+
+  /* Operator reference */
+  .ref-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    padding: 20px;
+  }
+
+  .ref-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+  }
+
+  .ref-op {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--coral-dark);
+    margin-bottom: 6px;
+  }
+
+  .ref-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    font-family: var(--font-display);
+    margin-bottom: 4px;
+  }
+
+  .ref-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .ref-example {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--blue);
+    margin-top: 6px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 8px;
+  }
+
+  /* Streaming text */
+  .streaming { opacity: 0.7; }
+
+  /* Info bar */
+  .info-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--blue-light);
+    border: 1px solid #B5D4F4;
+    border-radius: var(--radius);
+    font-size: 13px;
+    color: var(--blue);
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+
+  .info-bar svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--blue); }
+
+  /* Chevron */
+  .chevron {
+    width: 16px; height: 16px;
+    color: var(--muted);
+    transition: transform 0.2s;
+  }
+  .chevron.open { transform: rotate(180deg); }
+
+  /* Empty state */
+  .empty-output {
+    padding: 48px 20px;
+    text-align: center;
+  }
+
+  .empty-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    background: var(--surface-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 14px;
+  }
+
+  .empty-icon svg { width: 22px; height: 22px; color: var(--muted-light); }
+  .empty-title { font-family: var(--font-display); font-size: 15px; font-weight: 600; color: var(--ink-3); margin-bottom: 6px; }
+  .empty-desc { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 20px 0;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted-light);
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .mode-grid { grid-template-columns: repeat(2, 1fr); }
+    .form-grid { grid-template-columns: 1fr; }
+    .tabs .tab span { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="header-left">
+      <div class="wordmark">
+        <div class="wordmark-dot"></div>
+        Discover Query Builder
+      </div>
+      <div class="wordmark-sub">Launchmetrics CS Team · Internal Tool</div>
+    </div>
+    <div class="header-badge">
+      <span></span>
+      AI-powered
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs" role="tablist">
+    <button class="tab active" onclick="switchTab('build')" id="tab-build" role="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      <span>Build query</span>
+    </button>
+    <button class="tab" onclick="switchTab('history')" id="tab-history" role="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>History</span>
+    </button>
+    <button class="tab" onclick="switchTab('reference')" id="tab-reference" role="tab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>Reference</span>
+    </button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       BUILD TAB
+  ═══════════════════════════════════════════════ -->
+  <div id="panel-build" class="tab-panel">
+
+    <div class="info-bar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Queries run inside the client's branded feed — never include the brand name. The builder handles that automatically.
+    </div>
+
+    <!-- Mode selector -->
+    <div class="mode-grid" id="mode-grid">
+      <div class="mode-card active" onclick="setMode('person')" id="mode-person">
+        <div class="mode-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <div class="mode-label">Person</div>
+      </div>
+      <div class="mode-card" onclick="setMode('campaign')" id="mode-campaign">
+        <div class="mode-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+        <div class="mode-label">Campaign</div>
+      </div>
+      <div class="mode-card" onclick="setMode('event')" id="mode-event">
+        <div class="mode-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <div class="mode-label">Event</div>
+      </div>
+      <div class="mode-card" onclick="setMode('topic')" id="mode-topic">
+        <div class="mode-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+        </div>
+        <div class="mode-label">Topic</div>
+      </div>
+    </div>
+
+    <!-- PERSON FORM -->
+    <div class="form-panel active" id="form-person">
+      <div class="form-section">
+        <div class="form-section-title">Person details</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full name *</label>
+            <input type="text" id="person-name" placeholder="e.g. Dakota Johnson" />
+          </div>
+          <div class="form-group">
+            <label>Known aliases / nicknames</label>
+            <input type="text" id="person-alias" placeholder="e.g. DJ, Dak" />
+          </div>
+          <div class="form-group form-full">
+            <label>Context / role (optional — helps with noise filtering)</label>
+            <input type="text" id="person-context" placeholder="e.g. brand ambassador, model, actress" />
+          </div>
+        </div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-title">Coverage options</div>
+        <div class="form-group">
+          <label>Include social variants</label>
+          <div class="toggle-group">
+            <label class="toggle-chip active" id="toggle-nospace">
+              <input type="checkbox" checked style="display:none" /> nospace variant
+            </label>
+            <label class="toggle-chip active" id="toggle-hashtag">
+              <input type="checkbox" checked style="display:none" /> #hashtag
+            </label>
+            <label class="toggle-chip active" id="toggle-camel">
+              <input type="checkbox" checked style="display:none" /> CamelCase
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CAMPAIGN FORM -->
+    <div class="form-panel" id="form-campaign">
+      <div class="form-section">
+        <div class="form-section-title">Campaign details</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Campaign name *</label>
+            <input type="text" id="campaign-name" placeholder="e.g. #MyCalvins, Summer 25" />
+          </div>
+          <div class="form-group">
+            <label>Official hashtag(s)</label>
+            <input type="text" id="campaign-hashtags" placeholder="e.g. #mycalvins, #calvinklein" />
+          </div>
+          <div class="form-group">
+            <label>Key spokespersons (optional)</label>
+            <input type="text" id="campaign-people" placeholder="e.g. Bad Bunny, FKA Twigs" />
+          </div>
+          <div class="form-group">
+            <label>Product / collection focus</label>
+            <input type="text" id="campaign-product" placeholder="e.g. denim, fragrance" />
+          </div>
+        </div>
+      </div>
+      <div class="form-section">
+        <div class="form-section-title">Coverage options</div>
+        <div class="form-group">
+          <label>Wildcard suffix (catches SS25, SS26, etc.)</label>
+          <div class="toggle-group">
+            <label class="toggle-chip active" id="toggle-wildcard">
+              <input type="checkbox" checked style="display:none" /> use * wildcard
+            </label>
+            <label class="toggle-chip active" id="toggle-camp-hashtag">
+              <input type="checkbox" checked style="display:none" /> include #hashtags
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EVENT FORM -->
+    <div class="form-panel" id="form-event">
+      <div class="form-section">
+        <div class="form-section-title">Event details</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Event name *</label>
+            <input type="text" id="event-name" placeholder="e.g. NYFW, Cannes Film Festival" />
+          </div>
+          <div class="form-group">
+            <label>Acronym / short form</label>
+            <input type="text" id="event-acronym" placeholder="e.g. NYFW, Cannes" />
+          </div>
+          <div class="form-group">
+            <label>Season / year context</label>
+            <input type="text" id="event-season" placeholder="e.g. SS26, Spring 2026, FW25" />
+          </div>
+          <div class="form-group">
+            <label>Official hashtag(s)</label>
+            <input type="text" id="event-hashtags" placeholder="e.g. #nyfw, #cannes2026" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOPIC FORM -->
+    <div class="form-panel" id="form-topic">
+      <div class="form-section">
+        <div class="form-section-title">Topic details</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Topic / trend *</label>
+            <input type="text" id="topic-name" placeholder="e.g. quiet luxury, dopamine dressing" />
+          </div>
+          <div class="form-group">
+            <label>Related terms</label>
+            <input type="text" id="topic-related" placeholder="e.g. minimalism, understated, old money" />
+          </div>
+          <div class="form-group form-full">
+            <label>Context (helps the AI understand the angle)</label>
+            <textarea id="topic-context" placeholder="e.g. editorial coverage about the quiet luxury aesthetic trend in fashion, not general minimalism"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Generate button -->
+    <button class="generate-btn" id="generate-btn" onclick="generateQuery()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      <span>Generate query</span>
+    </button>
+
+    <!-- OUTPUT -->
+    <div id="output-area"></div>
+
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       HISTORY TAB
+  ═══════════════════════════════════════════════ -->
+  <div id="panel-history" class="tab-panel" style="display:none">
+    <div class="form-section" style="padding:0; overflow:hidden;">
+      <div id="history-list">
+        <div class="history-empty">
+          <svg style="width:32px;height:32px;color:var(--muted-light);margin:0 auto 12px;display:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          No saved queries yet. Generate your first query to see it here.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       REFERENCE TAB
+  ═══════════════════════════════════════════════ -->
+  <div id="panel-reference" class="tab-panel" style="display:none">
+    <div class="form-section" style="padding:0; overflow:hidden;">
+      <div style="padding:16px 20px; border-bottom:1px solid var(--border); background:var(--surface-2);">
+        <div class="form-section-title" style="margin-bottom:0">Operator reference</div>
+      </div>
+      <div class="ref-grid">
+        <div class="ref-card">
+          <div class="ref-op">""</div>
+          <div class="ref-name">Exact phrase</div>
+          <div class="ref-desc">Matches the exact sequence of words in quotes.</div>
+          <div class="ref-example">"Dakota Johnson"</div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-op">OR</div>
+          <div class="ref-name">Either term</div>
+          <div class="ref-desc">Returns results containing either term. Must be uppercase.</div>
+          <div class="ref-example">jeans OR denim</div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-op">AND</div>
+          <div class="ref-name">Both terms</div>
+          <div class="ref-desc">Requires both terms to appear. Narrows results.</div>
+          <div class="ref-example">"Bad Bunny" AND collab</div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-op">NOT / -</div>
+          <div class="ref-name">Exclude term</div>
+          <div class="ref-desc">Removes results containing this term. Use to cut noise.</div>
+          <div class="ref-example">-basketball OR NOT "other brand"</div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-op">*</div>
+          <div class="ref-name">Wildcard (suffix)</div>
+          <div class="ref-desc">Matches any number of characters after the root.</div>
+          <div class="ref-example">NYFW* → NYFW25, NYFW2026</div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-op">~N</div>
+          <div class="ref-name">Proximity</div>
+          <div class="ref-desc">Two words within N words of each other.</div>
+          <div class="ref-example">"campaign launch"~5</div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-op">()</div>
+          <div class="ref-name">Grouping</div>
+          <div class="ref-desc">Controls logic order. Essential for complex AND/NOT combos.</div>
+          <div class="ref-example">(term1 OR term2) AND term3</div>
+        </div>
+        <div class="ref-card">
+          <div class="ref-op">sen:</div>
+          <div class="ref-name">Case-sensitive</div>
+          <div class="ref-desc">Matches exact case — useful for acronyms vs common words.</div>
+          <div class="ref-example">sen:"FLB"</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section" style="padding:0; overflow:hidden; margin-top:16px;">
+      <div style="padding:16px 20px; border-bottom:1px solid var(--border); background:var(--surface-2);">
+        <div class="form-section-title" style="margin-bottom:0">Example queries</div>
+      </div>
+      <div style="padding:20px; display:flex; flex-direction:column; gap:16px;">
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--ink-3);font-family:var(--font-display);margin-bottom:6px;">Ambassador — Dakota Johnson</div>
+          <div style="font-family:var(--font-mono);font-size:13px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;color:var(--ink-3)">"Dakota Johnson" OR dakotajohnson OR DakotaJohnson OR #dakotajohnson</div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--ink-3);font-family:var(--font-display);margin-bottom:6px;">Event — NYFW</div>
+          <div style="font-family:var(--font-mono);font-size:13px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;color:var(--ink-3)">NYFW* OR "new york fashion week" OR newyorkfashionweek OR #nyfw*</div>
+        </div>
+        <div>
+          <div style="font-size:12px;font-weight:600;color:var(--ink-3);font-family:var(--font-display);margin-bottom:6px;">Noise refinement — Beastie Boys collab</div>
+          <div style="font-family:var(--font-mono);font-size:13px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;color:var(--ink-3)">("Beastie Boys" OR beastieboys OR BeastieBoys) AND (tee OR tshirt OR "t-shirt" OR collab OR collection)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Built by Launchmetrics CS · Powered by Claude · Internal use only
+  </footer>
+</div>
+
+<script>
+// ─── STATE ──────────────────────────────────────────────────
+let currentMode = 'person';
+let currentQuery = '';
+let currentRawQuery = '';
+let history = JSON.parse(localStorage.getItem('qb_history') || '[]');
+
+// ─── TAB SWITCHING ───────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('panel-' + tab).style.display = 'block';
+  if (tab === 'history') renderHistory();
+}
+
+// ─── MODE SWITCHING ──────────────────────────────────────────
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('mode-' + mode).classList.add('active');
+  document.querySelectorAll('.form-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('form-' + mode).classList.add('active');
+  document.getElementById('output-area').innerHTML = '';
+}
+
+// Toggle chips
+document.querySelectorAll('.toggle-chip').forEach(chip => {
+  chip.addEventListener('click', () => chip.classList.toggle('active'));
+});
+
+// ─── GATHER FORM DATA ────────────────────────────────────────
+function getFormData() {
+  if (currentMode === 'person') return {
+    mode: 'person',
+    name: document.getElementById('person-name').value.trim(),
+    alias: document.getElementById('person-alias').value.trim(),
+    context: document.getElementById('person-context').value.trim(),
+    noSpace: document.getElementById('toggle-nospace').classList.contains('active'),
+    hashtag: document.getElementById('toggle-hashtag').classList.contains('active'),
+    camel: document.getElementById('toggle-camel').classList.contains('active'),
+  };
+  if (currentMode === 'campaign') return {
+    mode: 'campaign',
+    name: document.getElementById('campaign-name').value.trim(),
+    hashtags: document.getElementById('campaign-hashtags').value.trim(),
+    people: document.getElementById('campaign-people').value.trim(),
+    product: document.getElementById('campaign-product').value.trim(),
+    wildcard: document.getElementById('toggle-wildcard').classList.contains('active'),
+    hashtag: document.getElementById('toggle-camp-hashtag').classList.contains('active'),
+  };
+  if (currentMode === 'event') return {
+    mode: 'event',
+    name: document.getElementById('event-name').value.trim(),
+    acronym: document.getElementById('event-acronym').value.trim(),
+    season: document.getElementById('event-season').value.trim(),
+    hashtags: document.getElementById('event-hashtags').value.trim(),
+  };
+  if (currentMode === 'topic') return {
+    mode: 'topic',
+    name: document.getElementById('topic-name').value.trim(),
+    related: document.getElementById('topic-related').value.trim(),
+    context: document.getElementById('topic-context').value.trim(),
+  };
+}
+
+function validateForm() {
+  const d = getFormData();
+  const nameField = { person: d.name, campaign: d.name, event: d.name, topic: d.name }[currentMode];
+  return nameField && nameField.length > 0;
+}
+
+// ─── PROMPT BUILDER ──────────────────────────────────────────
+function buildPrompt(data, noiseContext) {
+  const systemPrompt = `You are an expert Boolean search query builder for Launchmetrics Discover.
+
+CRITICAL RULES:
+1. NEVER include any brand/client name in the query. The query runs inside a branded feed that is already filtered.
+2. Always generate social media variants for multi-word names: no-space (dakotajohnson), CamelCase (DakotaJohnson), #hashtag (#dakotajohnson)
+3. Use * wildcards for terms with common suffix variations
+4. Use "" for exact phrase matching on multi-word terms
+5. Keep queries focused — only terms that uniquely identify the coverage
+6. Use OR, AND, NOT operators (uppercase)
+7. Use () grouping for complex logic
+
+OPERATORS: "" exact phrase | OR AND NOT | - exclude | * wildcard | ~N proximity | () grouping | sen: case-sensitive
+
+Respond with exactly three sections, no preamble, no markdown formatting:
+QUERY: [the raw Boolean query on one line]
+DISPLAY: [the same query with HTML spans — wrap OR/AND/NOT in <span class="op">, exact phrases in <span class="phrase">, hashtags in <span class="hash">]
+EXPLANATION: [2-4 sentences explaining what each part covers, in plain conversational language]`;
+
+  let userPrompt = '';
+
+  if (data.mode === 'person') {
+    userPrompt = `Build a Boolean search query for a person named "${data.name}"${data.alias ? `, also known as: ${data.alias}` : ''}${data.context ? `, context: ${data.context}` : ''}.
+Include: exact phrase match${data.noSpace ? ', no-space social variant' : ''}${data.camel ? ', CamelCase variant' : ''}${data.hashtag ? ', hashtag variant' : ''}.`;
+  } else if (data.mode === 'campaign') {
+    userPrompt = `Build a Boolean search query for a brand campaign named "${data.name}"${data.hashtags ? `, official hashtags: ${data.hashtags}` : ''}${data.people ? `, key spokespersons: ${data.people}` : ''}${data.product ? `, product/collection: ${data.product}` : ''}.
+${data.wildcard ? 'Use * wildcard where useful for suffix variations.' : ''}
+${data.hashtag ? 'Include hashtag variants.' : ''}`;
+  } else if (data.mode === 'event') {
+    userPrompt = `Build a Boolean search query for an event: "${data.name}"${data.acronym ? `, acronym: ${data.acronym}` : ''}${data.season ? `, season/year: ${data.season}` : ''}${data.hashtags ? `, hashtags: ${data.hashtags}` : ''}.
+Use wildcards for year/season suffix variations (e.g. NYFW* catches NYFW25, NYFW2026).`;
+  } else if (data.mode === 'topic') {
+    userPrompt = `Build a Boolean search query for the topic/trend: "${data.name}"${data.related ? `, related terms: ${data.related}` : ''}${data.context ? `. Context: ${data.context}` : ''}.
+Group synonyms with OR, use exact phrases where needed for precision.`;
+  }
+
+  if (noiseContext) {
+    userPrompt += `\n\nNOISE REFINEMENT: The current query is picking up unwanted results. Description of noise: ${noiseContext}
+Refine the query using NOT exclusions, AND narrowing, or proximity operators to remove this noise while keeping all relevant coverage. Explain what changed and why.`;
+    if (currentRawQuery) {
+      userPrompt += `\nCurrent query to refine: ${currentRawQuery}`;
+    }
+  }
+
+  return { systemPrompt, userPrompt };
+}
+
+// ─── CALL CLAUDE API ─────────────────────────────────────────
+async function callClaude(systemPrompt, userPrompt) {
+  const response = await fetch('/api/claude', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userPrompt }]
+    })
+  });
+  if (!response.ok) throw new Error(`API error: ${response.status}`);
+  const data = await response.json();
+  if (data.error) throw new Error(data.error);
+  return data.content[0].text;
+}
+
+// ─── PARSE RESPONSE ──────────────────────────────────────────
+function parseResponse(text) {
+  const queryMatch = text.match(/QUERY:\s*(.+?)(?:\n|DISPLAY:|$)/s);
+  const displayMatch = text.match(/DISPLAY:\s*(.+?)(?:\n(?=EXPLANATION:)|$)/s);
+  const explanationMatch = text.match(/EXPLANATION:\s*(.+?)$/s);
+
+  return {
+    query: queryMatch ? queryMatch[1].trim() : text,
+    display: displayMatch ? displayMatch[1].trim() : queryMatch ? queryMatch[1].trim() : text,
+    explanation: explanationMatch ? explanationMatch[1].trim() : ''
+  };
+}
+
+// ─── GENERATE QUERY ──────────────────────────────────────────
+async function generateQuery() {
+  if (!validateForm()) {
+    const nameInputs = { person: 'person-name', campaign: 'campaign-name', event: 'event-name', topic: 'topic-name' };
+    document.getElementById(nameInputs[currentMode]).focus();
+    return;
+  }
+
+  const btn = document.getElementById('generate-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div><span>Generating…</span>';
+
+  const data = getFormData();
+  const { systemPrompt, userPrompt } = buildPrompt(data);
+
+  document.getElementById('output-area').innerHTML = `
+    <div class="output-section">
+      <div class="output-header">
+        <div class="output-label"><div class="output-label-dot"></div>Generated query</div>
+      </div>
+      <div class="query-display streaming" id="streaming-display">Building your query…</div>
+    </div>`;
+
+  try {
+    const responseText = await callClaude(systemPrompt, userPrompt);
+    const parsed = parseResponse(responseText);
+    currentQuery = parsed.display;
+    currentRawQuery = parsed.query;
+
+    saveToHistory(data, parsed.query);
+    renderOutput(parsed, data);
+  } catch (err) {
+    document.getElementById('output-area').innerHTML = `
+      <div class="info-bar" style="background:#FCEBEB;border-color:#F7C1C1;color:#A32D2D;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#A32D2D"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        ${err.message.includes('401') ? 'API key issue — make sure your Anthropic API key is configured in your deployment.' : 'Something went wrong: ' + err.message}
+      </div>`;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Generate query</span>`;
+}
+
+// ─── RENDER OUTPUT ───────────────────────────────────────────
+function renderOutput(parsed, data, isRefinement) {
+  const modeBadgeClass = `badge-${data ? data.mode : currentMode}`;
+  const modeLabel = data ? data.mode : currentMode;
+
+  document.getElementById('output-area').innerHTML = `
+    <div class="output-section" id="main-output">
+      <div class="output-header">
+        <div class="output-label">
+          <div class="output-label-dot"></div>
+          ${isRefinement ? 'Refined query' : 'Generated query'}
+        </div>
+        <div class="output-actions">
+          <button class="btn-sm" onclick="copyQuery()" id="copy-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy query
+          </button>
+        </div>
+      </div>
+      <div class="query-display" id="query-display">${parsed.display}</div>
+      <div class="query-raw" id="query-raw" style="display:none;font-size:13px;color:var(--muted)">${parsed.query}</div>
+    </div>
+
+    ${parsed.explanation ? `
+    <div class="explanation-box">
+      <div class="explanation-header" onclick="toggleExplanation()">
+        <div class="explanation-header-label">
+          <svg style="width:14px;height:14px;color:var(--muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          How this query works
+        </div>
+        <svg class="chevron" id="exp-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+      <div class="explanation-body" id="explanation-body">
+        <p>${parsed.explanation.replace(/\n/g, '</p><p>')}</p>
+      </div>
+    </div>` : ''}
+
+    <div class="noise-section">
+      <div class="noise-header">
+        <div class="noise-title">
+          <svg style="width:14px;height:14px;color:var(--muted)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          Noise refinement
+        </div>
+      </div>
+      <div class="noise-body">
+        <div style="font-size:13px;color:var(--ink-3);margin-bottom:14px;line-height:1.6">Getting results you don't want? Check what's showing up and refine below.</div>
+        <div class="noise-chips" id="noise-chips">
+          <div class="noise-chip" onclick="toggleNoise(this)" data-type="namesake">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Unrelated namesake
+          </div>
+          <div class="noise-chip" onclick="toggleNoise(this)" data-type="news">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/></svg>
+            General news / politics
+          </div>
+          <div class="noise-chip" onclick="toggleNoise(this)" data-type="competitor">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+            Competitor brand
+          </div>
+          <div class="noise-chip" onclick="toggleNoise(this)" data-type="product">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            Wrong product line
+          </div>
+          <div class="noise-chip" onclick="toggleNoise(this)" data-type="region">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            Different region/market
+          </div>
+        </div>
+        <div class="noise-custom">
+          <input type="text" id="noise-custom-input" placeholder="Describe the noise you're seeing in more detail…" />
+          <button class="noise-refine-btn" id="refine-btn" onclick="refineQuery()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            Refine
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ─── TOGGLE NOISE CHIP ───────────────────────────────────────
+function toggleNoise(el) {
+  el.classList.toggle('selected');
+}
+
+// ─── TOGGLE EXPLANATION ──────────────────────────────────────
+function toggleExplanation() {
+  const body = document.getElementById('explanation-body');
+  const chevron = document.getElementById('exp-chevron');
+  if (body) {
+    body.classList.toggle('open');
+    if (chevron) chevron.classList.toggle('open');
+  }
+}
+
+// ─── COPY QUERY ──────────────────────────────────────────────
+function copyQuery() {
+  if (!currentRawQuery) return;
+  navigator.clipboard.writeText(currentRawQuery).then(() => {
+    const btn = document.getElementById('copy-btn');
+    if (!btn) return;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+    btn.classList.add('success');
+    setTimeout(() => {
+      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy query`;
+      btn.classList.remove('success');
+    }, 2000);
+  });
+}
+
+// ─── REFINE FOR NOISE ────────────────────────────────────────
+async function refineQuery() {
+  if (!currentRawQuery) return;
+
+  const selectedChips = [...document.querySelectorAll('.noise-chip.selected')].map(c => c.dataset.type);
+  const customText = document.getElementById('noise-custom-input').value.trim();
+
+  const noiseTypes = {
+    namesake: 'an unrelated person or entity with the same name',
+    news: 'general news, politics, or unrelated current events',
+    competitor: 'a competitor brand appearing in results',
+    product: 'a different product line from the same brand',
+    region: 'coverage from a different region or market'
+  };
+
+  const noiseParts = selectedChips.map(t => noiseTypes[t]).filter(Boolean);
+  if (customText) noiseParts.push(customText);
+
+  if (noiseParts.length === 0) {
+    document.getElementById('noise-custom-input').focus();
+    return;
+  }
+
+  const noiseContext = noiseParts.join('; ');
+
+  const btn = document.getElementById('refine-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner" style="border-color:rgba(163,45,45,0.3);border-top-color:#A32D2D"></div> Refining…';
+
+  const data = getFormData();
+  const { systemPrompt, userPrompt } = buildPrompt(data, noiseContext);
+
+  try {
+    const responseText = await callClaude(systemPrompt, userPrompt);
+    const parsed = parseResponse(responseText);
+    currentQuery = parsed.display;
+    currentRawQuery = parsed.query;
+    saveToHistory(data, parsed.query, true);
+    renderOutput(parsed, data, true);
+  } catch (err) {
+    alert('Refinement failed: ' + err.message);
+  }
+
+  if (btn) {
+    btn.disabled = false;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg> Refine`;
+  }
+}
+
+// ─── HISTORY ─────────────────────────────────────────────────
+function saveToHistory(data, query, isRefinement) {
+  const name = data.name || data.topic_name || 'Query';
+  const entry = {
+    id: Date.now(),
+    name: isRefinement ? name + ' (refined)' : name,
+    mode: data.mode,
+    query,
+    data,
+    time: new Date().toISOString()
+  };
+  history.unshift(entry);
+  if (history.length > 50) history = history.slice(0, 50);
+  localStorage.setItem('qb_history', JSON.stringify(history));
+}
+
+function renderHistory() {
+  const list = document.getElementById('history-list');
+  if (history.length === 0) {
+    list.innerHTML = `<div class="history-empty">
+      <svg style="width:32px;height:32px;color:var(--muted-light);margin:0 auto 12px;display:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      No saved queries yet. Generate your first query to see it here.
+    </div>`;
+    return;
+  }
+
+  const icons = {
+    person: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+    campaign: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>`,
+    event: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+    topic: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>`
+  };
+
+  list.innerHTML = history.map(item => `
+    <div class="history-item" onclick="loadFromHistory('${item.id}')">
+      <div class="history-icon">${icons[item.mode] || icons.topic}</div>
+      <div class="history-content">
+        <div class="history-name">${item.name}</div>
+        <div class="history-query">${item.query}</div>
+        <div class="history-meta">
+          <span class="history-badge badge-${item.mode}">${item.mode}</span>
+          <span class="history-time">${timeAgo(item.time)}</span>
+        </div>
+      </div>
+      <button class="history-load-btn" onclick="event.stopPropagation(); copyHistoryQuery('${item.id}')">Copy</button>
+    </div>
+  `).join('');
+}
+
+function loadFromHistory(id) {
+  const item = history.find(h => h.id == id);
+  if (!item) return;
+  setMode(item.mode);
+  switchTab('build');
+  currentRawQuery = item.query;
+  currentQuery = item.query;
+  const parsed = { query: item.query, display: item.query, explanation: '' };
+  renderOutput(parsed, item.data);
+}
+
+function copyHistoryQuery(id) {
+  const item = history.find(h => h.id == id);
+  if (!item) return;
+  navigator.clipboard.writeText(item.query);
+}
+
+function timeAgo(iso) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+</script>
+</body>
+</html>
